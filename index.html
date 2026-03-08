@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>優生美地休閒農場 - 客人管理系統</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--dark:#3B2314;--primary:#B85042;--secondary:#D4886A;--sand:#E7E8D1;--sage:#A7BEAE;--cream:#FDF8F0;--text:#3B2314;--light-text:#7A6055;--accent:#1E6B5A;--border:#E5E0DA}
+body{font-family:'Segoe UI',Arial,'Microsoft JhengHei',sans-serif;background:var(--cream);color:var(--text);min-height:100vh}
+
+/* Header */
+.header{background:var(--dark);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header h1{font-size:20px;letter-spacing:1px}
+.header .subtitle{color:var(--secondary);font-size:13px;margin-top:2px}
+.stats{display:flex;gap:24px}
+.stat{text-align:center}
+.stat .num{font-size:24px;font-weight:700;color:#E8A87C}
+.stat .label{font-size:11px;color:#A09080}
+
+/* Toolbar */
+.toolbar{padding:16px 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.search-box{flex:1;min-width:200px;position:relative}
+.search-box input{width:100%;padding:10px 12px 10px 36px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;outline:none}
+.search-box input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(184,80,66,0.1)}
+.search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#aaa}
+.filter-tags{display:flex;gap:6px;flex-wrap:wrap}
+.filter-tag{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:#fff;color:#666;transition:all .2s}
+.filter-tag:hover{background:#f0ebe5}
+.filter-tag.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#9A3A2E}
+.btn-export{background:var(--accent);color:#fff}
+.btn-export:hover{background:#155A4A}
+.btn-cancel{background:#E5E0DA;color:#666}
+.btn-cancel:hover{background:#D0CBC5}
+.btn-danger{background:#DC3545;color:#fff}
+.btn-danger:hover{background:#B52D3A}
+.btn-sm{padding:5px 10px;font-size:12px}
+
+/* Table */
+.table-wrap{margin:0 24px 24px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);border:1px solid var(--border);overflow:hidden}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead th{background:#F7F3EF;padding:10px 14px;text-align:left;font-size:12px;font-weight:600;color:var(--light-text);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+thead th:hover{color:var(--dark)}
+thead th .sort-icon{font-size:10px;margin-left:4px;opacity:.3}
+thead th.sorted .sort-icon{opacity:1;color:var(--primary)}
+tbody td{padding:10px 14px;border-bottom:1px solid #F0EBE5;vertical-align:middle}
+tbody tr:hover{background:rgba(184,80,66,0.03)}
+.tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.tag-企業{background:#FFF3E0;color:#E65100}
+.tag-散客{background:#E8F5E9;color:#2E7D32}
+.tag-VIP{background:#FFEBEE;color:#C62828}
+.tag-旅行社{background:#E3F2FD;color:#1565C0}
+.actions{display:flex;gap:4px;opacity:0;transition:opacity .2s}
+tbody tr:hover .actions{opacity:1}
+.action-btn{padding:6px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:#999;transition:all .15s}
+.action-btn:hover{background:#F0EBE5;color:var(--primary)}
+.action-btn.delete:hover{background:#FFEBEE;color:#DC3545}
+.empty-state{text-align:center;padding:48px 24px;color:#bbb}
+.empty-state svg{margin-bottom:8px;opacity:.3}
+.table-footer{padding:10px 14px;background:#F7F3EF;border-top:1px solid var(--border);font-size:12px;color:var(--light-text)}
+
+/* Detail panel */
+.detail-row{background:#FAFAF7}
+.detail-row td{padding:8px 14px 12px 56px}
+.detail-info{font-size:12px;color:#888;display:flex;gap:16px;flex-wrap:wrap}
+.detail-info span{display:flex;align-items:center;gap:4px}
+.detail-notes{font-size:12px;color:#777;margin-top:4px}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,0.2);animation:slideUp .25s}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-header h2{font-size:17px;color:var(--dark)}
+.close-btn{width:28px;height:28px;border:none;background:transparent;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#999;font-size:18px}
+.close-btn:hover{background:#f0ebe5;color:var(--dark)}
+.modal-body{padding:20px;display:flex;flex-direction:column;gap:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:12px;font-weight:600;color:var(--light-text)}
+.form-group input,.form-group select,.form-group textarea{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(184,80,66,0.1)}
+.form-group textarea{resize:none;height:72px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--border);background:#FAFAF7;border-radius:0 0 16px 16px}
+
+/* Delete confirm */
+.delete-confirm{display:flex;align-items:center;gap:6px}
+
+/* Responsive */
+@media(max-width:768px){
+  .header{flex-direction:column;text-align:center}
+  .stats{justify-content:center}
+  .toolbar{flex-direction:column}
+  .form-row{grid-template-columns:1fr}
+  .filter-tags{justify-content:center}
+}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--dark);color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.2);z-index:200;animation:toastIn .3s}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ===== Data Layer (localStorage) =====
+const STORAGE_KEY = 'usmd_customers';
+
+function loadCustomers() {
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (data) return JSON.parse(data);
+  return [
+    {id:1,name:"王大明",phone:"0912-345-678",email:"wang@example.com",company:"台積電 福委會",tag:"企業",visits:2,lastVisit:"2026-01-15",nextVisit:"",notes:"偏好兩天一夜方案，約40人",created:"2025-11-01"},
+    {id:2,name:"李美玲",phone:"0923-456-789",email:"lee@example.com",company:"鴻海精密 人資部",tag:"企業",visits:0,lastVisit:"",nextVisit:"",notes:"詢問過半日遊，尚未確認",created:"2026-01-10"},
+    {id:3,name:"陳志強",phone:"0934-567-890",email:"chen@example.com",company:"",tag:"散客",visits:3,lastVisit:"2026-02-20",nextVisit:"",notes:"家庭旅遊4人，喜歡露天溫泉",created:"2025-08-15"},
+    {id:4,name:"張小芬",phone:"0945-678-901",email:"chang@travel.com",company:"雄獅旅遊",tag:"旅行社",visits:5,lastVisit:"2026-03-01",nextVisit:"2026-04-15",notes:"長期合作，每月固定團",created:"2025-06-01"},
+    {id:5,name:"林建宏",phone:"0956-789-012",email:"lin@example.com",company:"聯發科 總務處",tag:"企業",visits:1,lastVisit:"2025-12-20",nextVisit:"2026-05-10",notes:"去年聖誕員旅，今年預計再辦",created:"2025-12-01"},
+  ];
+}
+
+function saveCustomers(customers) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+}
+
+// ===== App State =====
+let state = {
+  customers: loadCustomers(),
+  search: '',
+  filterTag: '全部',
+  sortField: 'name',
+  sortAsc: true,
+  expandedId: null,
+  deleteConfirmId: null,
+  modal: null, // null | 'add' | 'edit'
+  editId: null,
+  toast: null,
+};
+
+const TAGS = ['全部','企業','散客','VIP','旅行社'];
+
+// ===== Helpers =====
+function nextId() { return Math.max(0, ...state.customers.map(c=>c.id)) + 1; }
+function today() { return new Date().toISOString().slice(0,10); }
+
+function getFiltered() {
+  let list = state.customers;
+  if (state.filterTag !== '全部') list = list.filter(c => c.tag === state.filterTag);
+  if (state.search.trim()) {
+    const q = state.search.trim().toLowerCase();
+    list = list.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.phone.includes(q) ||
+      (c.email||'').toLowerCase().includes(q) ||
+      (c.company||'').toLowerCase().includes(q)
+    );
+  }
+  list = [...list].sort((a,b) => {
+    let va = a[state.sortField] ?? '', vb = b[state.sortField] ?? '';
+    if (typeof va === 'number') return state.sortAsc ? va-vb : vb-va;
+    return state.sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+  });
+  return list;
+}
+
+function showToast(msg) {
+  state.toast = msg;
+  render();
+  setTimeout(() => { state.toast = null; render(); }, 2500);
+}
+
+// ===== Export to CSV (Excel-compatible) =====
+function exportExcel() {
+  const headers = ['編號','姓名','電話','Email','公司/單位','分類','來訪次數','最近來訪日期','下次預約日期','備註','建檔日期'];
+  const rows = state.customers.map((c,i) => [
+    i+1, c.name, c.phone, c.email, c.company, c.tag, c.visits, c.lastVisit, c.nextVisit, c.notes, c.created
+  ]);
+  const BOM = '\uFEFF';
+  const csv = BOM + [headers, ...rows].map(r => r.map(v => '"'+(String(v||'').replace(/"/g,'""'))+'"').join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `優生美地_客人資料_${today()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('已匯出 Excel 檔案！');
+}
+
+// ===== SVG Icons =====
+const icons = {
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>',
+  plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>',
+  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  download: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  users: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  mail: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
+  phone: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>',
+  building: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/></svg>',
+};
+
+// ===== Render =====
+function render() {
+  const filtered = getFiltered();
+  const stats = {
+    total: state.customers.length,
+    corp: state.customers.filter(c=>c.tag==='企業').length,
+    other: state.customers.filter(c=>c.tag!=='企業').length,
+  };
+
+  const sortIcon = (field) => {
+    if (state.sortField !== field) return '<span class="sort-icon">▼</span>';
+    return `<span class="sort-icon">${state.sortAsc ? '▲' : '▼'}</span>`;
+  };
+
+  let html = `
+  <div class="header">
+    <div>
+      <h1>優生美地休閒農場</h1>
+      <div class="subtitle">客人資料管理系統</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">${stats.total}</div><div class="label">總客戶數</div></div>
+      <div class="stat"><div class="num">${stats.corp}</div><div class="label">企業客戶</div></div>
+      <div class="stat"><div class="num">${stats.other}</div><div class="label">其他客戶</div></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      ${icons.search}
+      <input type="text" placeholder="搜尋姓名、電話、Email 或公司..." value="${esc(state.search)}" oninput="onSearch(this.value)">
+    </div>
+    <div class="filter-tags">
+      ${TAGS.map(t => `<div class="filter-tag ${state.filterTag===t?'active':''}" onclick="onFilter('${t}')">${t}</div>`).join('')}
+    </div>
+    <button class="btn btn-export" onclick="exportExcel()">${icons.download} 匯出 Excel</button>
+    <button class="btn btn-primary" onclick="openAdd()">${icons.plus} 新增客人</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          ${[['name','姓名'],['phone','電話'],['company','公司/來源'],['tag','分類'],['visits','來訪次數'],['lastVisit','最近來訪']].map(([f,l]) =>
+            `<th class="${state.sortField===f?'sorted':''}" onclick="onSort('${f}')">${l}${sortIcon(f)}</th>`
+          ).join('')}
+          <th style="text-align:right">操作</th>
+        </tr></thead>
+        <tbody>`;
+
+  if (filtered.length === 0) {
+    html += `<tr><td colspan="7"><div class="empty-state">${icons.users}<p>找不到符合條件的客人</p></div></td></tr>`;
+  } else {
+    filtered.forEach(c => {
+      const isExpanded = state.expandedId === c.id;
+      html += `<tr>
+        <td><a href="javascript:void(0)" onclick="toggleExpand(${c.id})" style="color:var(--dark);font-weight:500;text-decoration:none">${esc(c.name)}</a></td>
+        <td style="color:#666"><span style="display:inline-flex;align-items:center;gap:4px">${icons.phone} ${esc(c.phone)}</span></td>
+        <td style="color:#666">${c.company ? `<span style="display:inline-flex;align-items:center;gap:4px">${icons.building} ${esc(c.company)}</span>` : '<span style="color:#ccc">—</span>'}</td>
+        <td><span class="tag tag-${c.tag}">${c.tag}</span></td>
+        <td style="text-align:center;color:#666">${c.visits}</td>
+        <td style="color:#666">${c.lastVisit || '—'}</td>
+        <td style="text-align:right">
+          <div class="actions">
+            ${state.deleteConfirmId === c.id ? `
+              <div class="delete-confirm">
+                <button class="btn btn-danger btn-sm" onclick="confirmDelete(${c.id})">確定刪除</button>
+                <button class="btn btn-cancel btn-sm" onclick="cancelDelete()">取消</button>
+              </div>
+            ` : `
+              <button class="action-btn" onclick="openEdit(${c.id})" title="編輯">${icons.edit}</button>
+              <button class="action-btn delete" onclick="askDelete(${c.id})" title="刪除">${icons.trash}</button>
+            `}
+          </div>
+        </td>
+      </tr>`;
+      if (isExpanded) {
+        html += `<tr class="detail-row"><td colspan="7">
+          <div class="detail-info">
+            ${c.email ? `<span>${icons.mail} ${esc(c.email)}</span>` : ''}
+            ${c.nextVisit ? `<span>📅 下次預約：${c.nextVisit}</span>` : ''}
+            ${c.created ? `<span>📋 建檔：${c.created}</span>` : ''}
+          </div>
+          ${c.notes ? `<div class="detail-notes">備註：${esc(c.notes)}</div>` : ''}
+        </td></tr>`;
+      }
+    });
+  }
+
+  html += `</tbody></table></div>
+    <div class="table-footer">共 ${filtered.length} 筆資料 ${state.filterTag!=='全部'?`（篩選：${state.filterTag}）`:''}</div>
+  </div>`;
+
+  // Modal
+  if (state.modal) {
+    const isEdit = state.modal === 'edit';
+    const c = isEdit ? state.customers.find(x=>x.id===state.editId) : {name:'',phone:'',email:'',company:'',tag:'散客',visits:0,lastVisit:'',nextVisit:'',notes:'',created:today()};
+    html += `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-header">
+          <h2>${isEdit?'編輯客人資料':'新增客人'}</h2>
+          <button class="close-btn" onclick="closeModal()">✕</button>
+        </div>
+        <form onsubmit="saveForm(event)" id="customerForm">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label>姓名 *</label><input name="name" value="${esc(c.name)}" required placeholder="王大明"></div>
+            <div class="form-group"><label>電話</label><input name="phone" value="${esc(c.phone)}" placeholder="0912-345-678"></div>
+          </div>
+          <div class="form-group full"><label>Email</label><input name="email" type="email" value="${esc(c.email)}" placeholder="wang@example.com"></div>
+          <div class="form-row">
+            <div class="form-group"><label>公司/單位</label><input name="company" value="${esc(c.company)}" placeholder="台積電 福委會"></div>
+            <div class="form-group"><label>分類</label>
+              <select name="tag">${TAGS.filter(t=>t!=='全部').map(t=>`<option ${c.tag===t?'selected':''}>${t}</option>`).join('')}</select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>來訪次數</label><input name="visits" type="number" min="0" value="${c.visits}"></div>
+            <div class="form-group"><label>最近來訪日期</label><input name="lastVisit" type="date" value="${c.lastVisit}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>下次預約日期</label><input name="nextVisit" type="date" value="${c.nextVisit}"></div>
+            <div class="form-group"><label>建檔日期</label><input name="created" type="date" value="${c.created}"></div>
+          </div>
+          <div class="form-group full"><label>備註</label><textarea name="notes" placeholder="偏好方案、特殊需求、聯絡記錄等...">${esc(c.notes)}</textarea></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" onclick="closeModal()">取消</button>
+          <button type="submit" class="btn btn-primary">${isEdit?'儲存變更':'新增客人'}</button>
+        </div>
+        </form>
+      </div>
+    </div>`;
+  }
+
+  // Toast
+  if (state.toast) {
+    html += `<div class="toast">${state.toast}</div>`;
+  }
+
+  document.getElementById('app').innerHTML = html;
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ===== Event Handlers =====
+function onSearch(v) { state.search = v; render(); }
+function onFilter(t) { state.filterTag = t; render(); }
+function onSort(f) { if(state.sortField===f) state.sortAsc=!state.sortAsc; else {state.sortField=f;state.sortAsc=true;} render(); }
+function toggleExpand(id) { state.expandedId = state.expandedId===id ? null : id; render(); }
+
+function openAdd() { state.modal='add'; state.editId=null; render(); }
+function openEdit(id) { state.modal='edit'; state.editId=id; render(); }
+function closeModal() { state.modal=null; state.editId=null; render(); }
+
+function saveForm(e) {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const data = {
+    name: f.get('name'),
+    phone: f.get('phone'),
+    email: f.get('email'),
+    company: f.get('company'),
+    tag: f.get('tag'),
+    visits: parseInt(f.get('visits')) || 0,
+    lastVisit: f.get('lastVisit'),
+    nextVisit: f.get('nextVisit'),
+    notes: f.get('notes'),
+    created: f.get('created') || today(),
+  };
+  if (state.modal === 'edit') {
+    state.customers = state.customers.map(c => c.id === state.editId ? {...data, id: state.editId} : c);
+    showToast('客人資料已更新！');
+  } else {
+    state.customers.push({...data, id: nextId()});
+    showToast('已新增客人！');
+  }
+  saveCustomers(state.customers);
+  closeModal();
+}
+
+function askDelete(id) { state.deleteConfirmId = id; render(); }
+function cancelDelete() { state.deleteConfirmId = null; render(); }
+function confirmDelete(id) {
+  state.customers = state.customers.filter(c => c.id !== id);
+  state.deleteConfirmId = null;
+  if (state.expandedId === id) state.expandedId = null;
+  saveCustomers(state.customers);
+  showToast('已刪除客人資料');
+  render();
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
